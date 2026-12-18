@@ -60,5 +60,15 @@
 - **Result:** Telegram agent (`pi-ops`) detected `1` failed event (`Invalid user nonexistent-test from <TAILSCALE_MAC_IP>`), correlated it against `7` accepted `ed25519` publickey logins from the same Tailscale node, distinguished it from a password spray, and confirmed zero system/firewall modifications under the read-only guardrail.
 
 ## Phase 4: Least-Privilege Refinement
-- **Service User / Groups (`id <user>`):**
-- **Restricted Skill Scope:**
+- **Service User / Groups (`id openclaw-pi`):** Verified no `NOPASSWD` sudoers rules exist (`sudo -l` requires password) and trimmed group membership from 18 default Raspberry Pi OS groups down to `openclaw-pi`, `sudo`, and `systemd-journal`.
+- **Credential & Script Permissions (`stat`):**
+
+      700 openclaw-pi:openclaw-pi /home/openclaw-pi/.openclaw
+      600 openclaw-pi:openclaw-pi /home/openclaw-pi/.openclaw/openclaw.json
+      700 openclaw-pi:openclaw-pi /home/openclaw-pi/.ssh
+      600 openclaw-pi:openclaw-pi /home/openclaw-pi/.ssh/authorized_keys
+      700 openclaw-pi:openclaw-pi /home/openclaw-pi/bin
+      700 openclaw-pi:openclaw-pi /home/openclaw-pi/bin/pi-health-check.sh
+      700 openclaw-pi:openclaw-pi /home/openclaw-pi/bin/ssh-log-triage.sh
+
+- **Restricted Skill Scope & Scheduled Delivery:** Confirmed only `pi-security-monitor` is installed under `~/.openclaw/workspace/skills/`, `openclaw-gateway` remains bound exclusively to `127.0.0.1:18789` / `[::1]:18789`, and `pi-daily-health-ssh` (`0 8 * * * America/Chicago`) completed with status `ok`.

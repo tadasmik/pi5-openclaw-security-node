@@ -34,4 +34,4 @@ flowchart LR
 - [x] Phase 1: Headless OS, Node 24, OpenClaw `systemd` daemon
 - [x] Phase 2: Tailscale mesh, UFW lockdown, host health alerts
 - [x] Phase 3: Read-only SSH log triage → Telegram digest
-- [ ] Phase 4: Pi-hole DNS visibility / macOS computer-control node
+- [x] Phase 4: Pi-hole DNS visibility / macOS computer-control node
