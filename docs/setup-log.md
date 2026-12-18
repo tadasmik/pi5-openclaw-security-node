@@ -55,8 +55,9 @@
         x11forwarding no
 
 ## Phase 3: Health Alerts & SSH Log Triage
-- **Alert Trigger Test:**
-- **Result:**
+- **Artifacts Added:** `skills/pi-security-monitor/pi-health-check.sh`, `skills/pi-security-monitor/ssh-log-triage.sh`, and `skills/pi-security-monitor/SKILL.md` (read-only, zero `sudo` required via `systemd-journal` group).
+- **Alert Trigger Test:** Ran controlled invalid-user SSH probe over Tailscale (`ssh -o BatchMode=yes -o PubkeyAuthentication=no nonexistent-test@<TAILSCALE_PI_IP>`), which returned `Permission denied (publickey)`.
+- **Result:** Telegram agent (`pi-ops`) detected `1` failed event (`Invalid user nonexistent-test from <TAILSCALE_MAC_IP>`), correlated it against `7` accepted `ed25519` publickey logins from the same Tailscale node, distinguished it from a password spray, and confirmed zero system/firewall modifications under the read-only guardrail.
 
 ## Phase 4: Least-Privilege Refinement
 - **Service User / Groups (`id <user>`):**
