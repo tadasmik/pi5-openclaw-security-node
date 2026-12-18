@@ -1,37 +1,41 @@
-# Self-Hosted AI Security & Automation Node
-**Stack:** Raspberry Pi 5 (8GB) · Raspberry Pi OS Lite (64-bit) · Node.js 24 · OpenClaw · Tailscale · UFW · systemd · Telegram
+# pi5-openclaw-security-node
 
-## Overview
-An always-on, hardened edge node running the OpenClaw Gateway on a Raspberry Pi 5. Designed as a dual-use defensive homelab monitor (automated SSH log triage, host health alerting) and private study/coding assistant, built with least-privilege execution and zero exposed public ports.
+A hardened, 24/7 headless **Raspberry Pi 5 (8GB)** security monitoring and automation node running **OpenClaw** over a zero-public-exposure architecture. Built to demonstrate practical Linux host hardening, least-privilege service design, and automated SSH/system triage via Telegram.
 
 ## Architecture
-```mermaid
-flowchart LR
-    TG[Telegram Bot] <-->|Outbound TLS| GW[OpenClaw Gateway\n127.0.0.1:18789]
-    Admin[Admin Laptop] -->|SSH via Tailscale Mesh| Pi[Raspberry Pi 5\nUFW: Deny Incoming]
-    subgraph Pi [Raspberry Pi 5 - Hardened Linux Host]
-        GW -->|Read-Only Skills| Logs[systemd-journald & Host Metrics]
-    end
-```
 
-## Key Security & Design Decisions
-| Decision | Implementation | Rationale |
-| :--- | :--- | :--- |
-| **Zero Public Exposure** | Tailscale mesh VPN + UFW default-deny incoming | Eliminates port forwarding and internet-facing attack surface. |
-| **Loopback-Only Gateway** | OpenClaw bound to `127.0.0.1`, managed via `systemd` | Prevents lateral access on the local LAN; auto-restarts on failure. |
-| **Key-Only SSH** | `PasswordAuthentication no`, `PermitRootLogin no` | Neutralizes credential stuffing and SSH brute-force attacks. |
-| **Least-Privilege Agent** | Dedicated non-root user in `systemd-journal` group; no broad shell | Limits blast radius if a prompt or skill misbehaves. |
-| **SD Card Longevity** | Capped `journald` disk usage + log rotation | Prevents storage exhaustion and flash wear on 24/7 microSD operation. |
+    [MacBook Air] ──(Tailscale WireGuard / tailscale0)──> [Raspberry Pi 5: UFW Default-Deny]
+                                                               │
+                                                               ├── TCP 22 (SSH: ed25519 key-only, no root)
+                                                               │
+                                                               └── 127.0.0.1:18789 (Loopback-only)
+                                                                     │
+                                                               [OpenClaw Gateway (systemd + linger)]
+                                                                     │
+                                                                     ├── Read-Only Skill (pi-security-monitor)
+                                                                     │     ├── pi-health-check.sh (disk, temp, uptime, units)
+                                                                     │     └── ssh-log-triage.sh (journalctl via systemd-journal)
+                                                                     │
+                                                                     └── Outbound-Only Polling ──> [Telegram Bot (Admin Allowlist)]
 
-## Verification & Testing
-- **Network Isolation:** Verified with `ss -tulpn` and `sudo ufw status verbose` *(add `assets/ufw-ss-proof.png`)*.
-- **Detection Pipeline:** Simulated failed SSH logins from a LAN host; confirmed `journalctl` capture and Telegram alert delivery *(add `assets/telegram-alert.png`)*.
+## Security Controls Implemented
 
-## Lessons Learned & Trade-offs
-- *Document 2–3 real snags you hit during setup and how you resolved them.*
+- **Zero Public Exposure:** No port forwarding or LAN-exposed services. UFW is set to default-deny incoming with SSH (`22/tcp`) restricted exclusively to `tailscale0`.
+- **Loopback Service Binding:** OpenClaw Gateway (`Node v24.24.0`) binds strictly to `127.0.0.1:18789` and `[::1]:18789` under a persistent `systemd` user daemon (`Linger=yes`).
+- **Hardened SSH Daemon:** Explicit drop-in (`/etc/ssh/sshd_config.d/99-hardening.conf`) disabling root login, password auth, keyboard-interactive auth, and X11 forwarding.
+- **Least-Privilege Execution:** Confirmed zero `NOPASSWD` sudoers rules, trimmed service user from 18 default OS groups to 3 (`openclaw-pi`, `sudo`, `systemd-journal`), and locked credentials/keys to `700`/`600`.
+- **Read-Only Alerting & SD Card Protection:** Scoped monitoring scripts run without `sudo` on a daily 8:00 AM CST Telegram digest; `journald` is capped at `100M` / `14day` to protect microSD endurance.
+
+## Repository Structure
+
+- `configs/` — Sanitized host hardening configs (`journald-size.conf`, `sshd-99-hardening.conf`)
+- `skills/pi-security-monitor/` — Read-only host health & SSH log triage scripts + OpenClaw `SKILL.md`
+- `docs/setup-log.md` — Full phase-by-phase build log with verified command outputs
 
 ## Roadmap
-- [x] Phase 1: Headless OS, Node 24, OpenClaw `systemd` daemon
-- [x] Phase 2: Tailscale mesh, UFW lockdown, host health alerts
-- [x] Phase 3: Read-only SSH log triage → Telegram digest
-- [x] Phase 4: Pi-hole DNS visibility / macOS computer-control node
+
+- [x] Phase 0: Hardware Assembly (Raspberry Pi 5 8GB, active cooling, 64GB microSD)
+- [x] Phase 1: Headless OS, Node 24, OpenClaw `systemd` daemon & loopback binding
+- [x] Phase 2: Tailscale mesh VPN, UFW lockdown (`tailscale0` only) & SSH hardening
+- [x] Phase 3: Read-only health alerts, SSH log triage skill & daily Telegram digest
+- [x] Phase 4: Least-privilege audit (group trimming, `700`/`600` perms, zero `NOPASSWD`)
