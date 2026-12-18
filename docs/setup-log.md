@@ -30,9 +30,29 @@
 
 ## Phase 2: Tailscale & Host Hardening (UFW / SSH)
 - **Changes Made:**
+  - Installed Tailscale and authenticated `openclaw-pi` onto private tailnet.
+  - Configured UFW to default-deny all incoming traffic and allow SSH (`22/tcp`) exclusively over `tailscale0` (blocking LAN and public SSH).
+  - Added `/etc/ssh/sshd_config.d/99-hardening.conf` disabling password auth, keyboard-interactive auth, root login, and X11 forwarding — saved in `configs/sshd-99-hardening.conf`.
 - **Verification Outputs:**
   - `sudo ufw status verbose`:
-  - `sshd -T | grep -E "passwordauthentication|permitrootlogin"`:
+
+        Status: active
+        Logging: on (low)
+        Default: deny (incoming), allow (outgoing), disabled (routed)
+        New profiles: skip
+
+        To                         Action      From
+        --                         ------      ----
+        22/tcp on tailscale0       ALLOW IN    Anywhere
+        22/tcp (v6) on tailscale0  ALLOW IN    Anywhere (v6)
+
+  - `sudo sshd -T` (key hardening directives):
+
+        permitrootlogin no
+        pubkeyauthentication yes
+        passwordauthentication no
+        kbdinteractiveauthentication no
+        x11forwarding no
 
 ## Phase 3: Health Alerts & SSH Log Triage
 - **Alert Trigger Test:**
