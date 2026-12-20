@@ -39,3 +39,4 @@ A hardened, 24/7 headless **Raspberry Pi 5 (8GB)** security monitoring and autom
 - [x] Phase 2: Tailscale mesh VPN, UFW lockdown (`tailscale0` only) & SSH hardening
 - [x] Phase 3: Read-only health alerts, SSH log triage skill & daily Telegram digest
 - [x] Phase 4: Least-privilege audit (group trimming, `700`/`600` perms, zero `NOPASSWD`)
+- [x] Phase 5: Built pi5-command-center(https://github.com/tadasmik/pi5-command-center) on top of this node for live charts, file integrity checks, Docker QA sandboxing, and automated daily alerts.
